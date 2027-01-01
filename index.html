@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>รายรับ-รายจ่าย (GitHub DB)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen p-4 md:p-8">
+  <div class="max-w-4xl mx-auto space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold">ระบบรายรับ-รายจ่าย (GitHub DB)</h1>
+        <p id="syncBadge" class="text-sm text-slate-500">รอโหลดข้อมูลเริ่มต้น...</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="toggleConfigBtn" class="px-3 py-2 rounded-lg bg-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-300">
+          ตั้งค่า Token / DB
+        </button>
+        <button id="pullBtn" class="px-3 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+          ดึงข้อมูลใหม่
+        </button>
+        <button id="exportCsvBtn" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700">
+          Export CSV
+        </button>
+      </div>
+    </header>
+
+    <!-- ตั้งค่า GitHub DB -->
+    <section id="configPanel" class="bg-white rounded-2xl shadow-sm border p-5 space-y-3 hidden">
+      <h2 class="font-semibold text-sm">ตั้งค่าการเชื่อมต่อ GitHub Private Repo</h2>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+        <div>
+          <label class="text-xs text-slate-500">Owner (ชื่อบัญชี)</label>
+          <input id="ghOwner" type="text" value="Lavy-Lallaby" class="w-full mt-1 border rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-500">DB Repo Name</label>
+          <input id="ghRepo" type="text" value="expense-db" class="w-full mt-1 border rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-500">File Path</label>
+          <input id="ghPath" type="text" value="expenses.json" class="w-full mt-1 border rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-500">Branch</label>
+          <input id="ghBranch" type="text" value="main" class="w-full mt-1 border rounded-lg px-3 py-2" />
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-3 items-end">
+        <div class="flex-1 min-w-[240px]">
+          <label class="text-xs text-slate-500">GitHub Personal Access Token (เก็บไว้ในเครื่องนี้เท่านั้น)</label>
+          <input id="ghToken" type="password" placeholder="github_pat_..." class="w-full mt-1 border rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <button id="saveConfigBtn" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800">
+          บันทึก & ดึงข้อมูล
+        </button>
+      </div>
+      <p id="dbStatus" class="text-xs text-slate-500"></p>
+    </section>
+
+    <!-- ฟอร์มสแกนบิล -->
+    <section class="bg-white rounded-2xl shadow-sm border p-5 space-y-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <input id="receiptInput" type="file" accept="image/*" class="block text-sm file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200" />
+        <button id="scanBtn" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50" disabled>
+          อ่านบิลด้วย OCR (ฟรี)
+        </button>
+        <span id="statusText" class="text-sm text-slate-500"></span>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="border rounded-xl p-3 bg-slate-50 flex items-center justify-center min-h-[240px]">
+          <img id="previewImg" alt="ตัวอย่างบิล" class="max-h-80 rounded-lg hidden object-contain" />
+          <p id="previewPlaceholder" class="text-sm text-slate-400">วางรูป (Ctrl+V) หรือเลือกรูปบิล</p>
+        </div>
+
+        <form id="expenseForm" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-500">ประเภท</label>
+              <select id="type" class="w-full mt-1 border rounded-lg px-3 py-2 text-sm">
+                <option value="expense" selected>รายจ่าย</option>
+                <option value="income">รายรับ</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">วันที่</label>
+              <input id="date" type="date" class="w-full mt-1 border rounded-lg px-3 py-2 text-sm" required />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-500">ค่าอาหาร / ยอดตั้งต้น</label>
+              <input id="subtotal" type="number" step="0.01" value="0" class="w-full mt-1 border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">ค่าจัดส่ง</label>
+              <input id="deliveryFee" type="number" step="0.01" value="0" class="w-full mt-1 border rounded-lg px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-500">ส่วนลดรวม (ใส่เป็นบวก เช่น 47)</label>
+              <input id="discount" type="number" step="0.01" value="0" class="w-full mt-1 border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-500">ยอดสุทธิ (บาท)</label>
+              <input id="total" type="number" step="0.01" value="0" class="w-full mt-1 border rounded-lg px-3 py-2 text-sm font-semibold text-emerald-700" required />
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs text-slate-500">รายละเอียดเมนู / ส่วนลดย่อย</label>
+            <textarea id="details" rows="4" class="w-full mt-1 border rounded-lg px-3 py-2 text-sm" placeholder="เช่น อเมริกาโน่เย็น 2 แก้ว, ไส้กรอกพันครัวซองต์, ส่วนลดร้าน -15, คูปอง -30"></textarea>
+          </div>
+
+          <button id="submitBtn" type="submit" disabled class="w-full py-2.5 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 disabled:opacity-50">
+            รอโหลดข้อมูลก่อน...
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ตารางรายการ -->
+    <section class="bg-white rounded-2xl shadow-sm border p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-semibold">รายการที่บันทึกแล้ว</h2>
+        <div id="summary" class="text-sm font-medium text-slate-700"></div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="border-b text-slate-500">
+            <tr>
+              <th class="py-2 pr-3">วันที่</th>
+              <th class="py-2 pr-3">ประเภท</th>
+              <th class="py-2 pr-3">รายละเอียด</th>
+              <th class="py-2 pr-3 text-right">ส่วนลด</th>
+              <th class="py-2 pr-3 text-right">สุทธิ</th>
+              <th class="py-2 text-right">ลบ</th>
+            </tr>
+          </thead>
+          <tbody id="txBody" class="divide-y"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const CFG_KEY = 'gh_expense_db_cfg_v1';
+    const CACHE_KEY = 'gh_expense_tx_cache_v1';
+
+    let txList = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
+    let currentSha = null;
+    let isHydrated = false; // true เมื่อดึงข้อมูลจาก DB สำเร็จอย่างน้อย 1 ครั้งในเซสชันนี้
+    let isBusy = false;
+    let currentFile = null;
+
+    const $ = (id) => document.getElementById(id);
+    $('date').value = new Date().toISOString().slice(0, 10);
+
+    function setBusyState(busy, label = '') {
+      isBusy = busy;
+      $('pullBtn').disabled = busy;
+      $('submitBtn').disabled = busy || !isHydrated;
+      $('submitBtn').textContent = busy
+        ? (label || 'กำลังอัปโหลด...')
+        : (isHydrated ? 'บันทึกรายการ & อัปโหลดขึ้น DB' : 'ตั้งค่า Token เพื่อดึงข้อมูลก่อน');
+    }
+
+    function getConfig() {
+      return JSON.parse(localStorage.getItem(CFG_KEY) || 'null');
+    }
+
+    function applyConfigToForm() {
+      const cfg = getConfig();
+      if (!cfg) {
+        $('configPanel').classList.remove('hidden');
+        $('syncBadge').textContent = 'ยังไม่ได้ตั้งค่า Token — กรุณากรอกเพื่อดึงข้อมูลจาก DB';
+        return;
+      }
+      $('ghOwner').value = cfg.owner || 'Lavy-Lallaby';
+      $('ghRepo').value = cfg.repo || 'expense-db';
+      $('ghPath').value = cfg.path || 'expenses.json';
+      $('ghBranch').value = cfg.branch || 'main';
+      $('ghToken').value = cfg.token || '';
+    }
+
+    $('toggleConfigBtn').addEventListener('click', () => {
+      $('configPanel').classList.toggle('hidden');
+    });
+
+    function b64EncodeUnicode(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (const b of bytes) bin += String.fromCharCode(b);
+      return btoa(bin);
+    }
+
+    function b64DecodeUnicode(b64) {
+      const bin = atob(b64.replace(/\n/g, ''));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    // 1) Auto-download ตอนเปิดครั้งแรก (ไม่เขียนทับ DB)
+    async function pullFromGitHub() {
+      const cfg = getConfig();
+      if (!cfg?.token) {
+        isHydrated = false;
+        setBusyState(false);
+        $('dbStatus').textContent = 'ยังไม่ได้ใส่ Token (แสดงแคชชั่วคราวในเครื่อง)';
+        return;
+      }
+
+      setBusyState(true, 'กำลังดึงข้อมูล...');
+      $('syncBadge').textContent = 'กำลังดึงข้อมูลล่าสุดจาก GitHub DB...';
+      $('dbStatus').textContent = 'กำลังดาวน์โหลดไฟล์ DB...';
+
+      try {
+        const ts = Date.now();
+        const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}?ref=${encodeURIComponent(cfg.branch)}&_=${ts}`;
+        const res = await fetch(url, {
+          headers: {
+            'Authorization': `Bearer ${cfg.token}`,
+            'Accept': 'application/vnd.github+json'
+          },
+          cache: 'no-store'
+        });
+
+        if (res.status === 404) {
+          txList = [];
+          currentSha = null;
+          isHydrated = true;
+          localStorage.setItem(CACHE_KEY, JSON.stringify(txList));
+          $('syncBadge').textContent = `พร้อมใช้งาน (ไฟล์ใหม่: ${cfg.path})`;
+          $('dbStatus').textContent = `ไม่พบ ${cfg.path} ระบบจะสร้างให้เมื่อเพิ่มรายการแรก`;
+          render();
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+        currentSha = data.sha;
+        const parsed = JSON.parse(b64DecodeUnicode(data.content) || '[]');
+        txList = Array.isArray(parsed) ? parsed : [];
+        isHydrated = true;
+        localStorage.setItem(CACHE_KEY, JSON.stringify(txList));
+
+        const nowStr = new Date().toLocaleTimeString('th-TH');
+        $('syncBadge').textContent = `ซิงก์แล้ว (${txList.length} รายการ) • อัปเดต ${nowStr}`;
+        $('dbStatus').textContent = `ดึงข้อมูลจาก ${cfg.repo}/${cfg.path} สำเร็จ`;
+        render();
+      } catch (err) {
+        isHydrated = false;
+        $('syncBadge').textContent = 'ดึงข้อมูลไม่สำเร็จ — กรุณาเช็ก Token/Repo แล้วกดดึงข้อมูลใหม่';
+        $('dbStatus').textContent = `ผิดพลาด: ${err.message}`;
+      } finally {
+        setBusyState(false);
+      }
+    }
+
+    // 2) Upload เฉพาะตอนเพิ่ม/ลบรายการ
+    async function uploadToGitHub(message = 'Update expenses') {
+      const cfg = getConfig();
+      if (!cfg?.token) throw new Error('ยังไม่ได้ตั้งค่า GitHub Token');
+      if (!isHydrated) throw new Error('ยังไม่ได้ดึงข้อมูลล่าสุดจาก DB ก่อนอัปโหลด');
+
+      $('syncBadge').textContent = 'กำลังอัปโหลดข้อมูลขึ้น GitHub DB...';
+      const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`;
+
+      const payload = {
+        message,
+        content: b64EncodeUnicode(JSON.stringify(txList, null, 2)),
+        branch: cfg.branch
+      };
+      if (currentSha) payload.sha = currentSha;
+
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${cfg.token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.status === 409 || res.status === 422) {
+        // SHA ไม่ตรงกับฝั่ง DB (อาจมีอีกเครื่องแก้ไปก่อน)
+        await pullFromGitHub();
+        throw new Error('ข้อมูลฝั่ง DB เปลี่ยนไปก่อนหน้า ระบบดึงข้อมูลใหม่ให้แล้ว กรุณาทำรายการอีกครั้ง');
+      }
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || `HTTP ${res.status}`);
+      }
+
+      const result = await res.json();
+      currentSha = result.content.sha;
+      localStorage.setItem(CACHE_KEY, JSON.stringify(txList));
+
+      const nowStr = new Date().toLocaleTimeString('th-TH');
+      $('syncBadge').textContent = `อัปโหลดแล้ว (${txList.length} รายการ) • ${nowStr}`;
+      $('dbStatus').textContent = `บันทึกขึ้น ${cfg.repo}/${cfg.path} สำเร็จ`;
+    }
+
+    $('saveConfigBtn').addEventListener('click', async () => {
+      const cfg = {
+        owner: $('ghOwner').value.trim(),
+        repo: $('ghRepo').value.trim(),
+        path: $('ghPath').value.trim() || 'expenses.json',
+        branch: $('ghBranch').value.trim() || 'main',
+        token: $('ghToken').value.trim()
+      };
+      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      await pullFromGitHub();
+    });
+
+    $('pullBtn').addEventListener('click', pullFromGitHub);
+
+    // OCR
+    function setPreview(file) {
+      currentFile = file;
+      $('previewImg').src = URL.createObjectURL(file);
+      $('previewImg').classList.remove('hidden');
+      $('previewPlaceholder').classList.add('hidden');
+      $('scanBtn').disabled = false;
+    }
+
+    $('receiptInput').addEventListener('change', (e) => {
+      if (e.target.files?.[0]) setPreview(e.target.files[0]);
+    });
+
+    window.addEventListener('paste', (e) => {
+      const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+      if (item) setPreview(item.getAsFile());
+    });
+
+    function parseThaiReceipt(text) {
+      const clean = text.replace(/[฿$]/g, '').replace(/,/g, '');
+      const num = (pattern) => {
+        const m = clean.match(pattern);
+        return m ? parseFloat(m[1]) : null;
+      };
+      const subtotal = num(/ค่าอาหาร[^\d-]*(\d+(?:\.\d+)?)/i) ?? 0;
+      const deliveryFee = num(/ค่าจัดส่ง[^\d-]*(\d+(?:\.\d+)?)/i) ?? 0;
+      const total = num(/ทั้งหมด[^\d-]*(\d+(?:\.\d+)?)/i) ?? 0;
+      const discountMatches = [...clean.matchAll(/(?:ส่วนลด|ปรับลด|คูปอง)[^\n-]*-\s*(\d+(?:\.\d+)?)/gi)];
+      const discount = discountMatches.reduce((acc, m) => acc + parseFloat(m[1]), 0);
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      return { subtotal, deliveryFee, discount, total, details: lines.slice(0, 8).join(' | ') };
+    }
+
+    $('scanBtn').addEventListener('click', async () => {
+      if (!currentFile) return;
+      $('scanBtn').disabled = true;
+      $('statusText').textContent = 'กำลังอ่านข้อความจากรูป...';
+      try {
+        const { data } = await Tesseract.recognize(currentFile, 'tha+eng');
+        const parsed = parseThaiReceipt(data.text);
+        $('subtotal').value = parsed.subtotal;
+        $('deliveryFee').value = parsed.deliveryFee;
+        $('discount').value = parsed.discount.toFixed(2);
+        $('total').value = parsed.total;
+        $('details').value = parsed.details;
+        $('statusText').textContent = 'อ่านเสร็จแล้ว กรุณาตรวจทานก่อนบันทึก';
+      } catch {
+        $('statusText').textContent = 'อ่านรูปไม่สำเร็จ กรอกมือได้เลย';
+      } finally {
+        $('scanBtn').disabled = false;
+      }
+    });
+
+    function render() {
+      $('txBody').innerHTML = txList.map((t, idx) => `
+        <tr>
+          <td class="py-2 pr-3 whitespace-nowrap">${t.date}</td>
+          <td class="py-2 pr-3">${t.type === 'income' ? 'รายรับ' : 'รายจ่าย'}</td>
+          <td class="py-2 pr-3 max-w-xs truncate" title="${(t.details || '').replace(/"/g, '&quot;')}">${t.details || '-'}</td>
+          <td class="py-2 pr-3 text-right text-amber-700">-${Number(t.discount || 0).toFixed(2)}</td>
+          <td class="py-2 pr-3 text-right font-medium">${Number(t.total || 0).toFixed(2)}</td>
+          <td class="py-2 text-right">
+            <button onclick="removeTx(${idx})" ${isBusy ? 'disabled' : ''} class="text-rose-600 hover:underline disabled:opacity-40">ลบ</button>
+          </td>
+        </tr>
+      `).join('');
+
+      const expenseSum = txList.filter(x => x.type === 'expense').reduce((s, x) => s + Number(x.total || 0), 0);
+      const incomeSum = txList.filter(x => x.type === 'income').reduce((s, x) => s + Number(x.total || 0), 0);
+      $('summary').textContent = `รายรับ ${incomeSum.toFixed(2)} | รายจ่าย ${expenseSum.toFixed(2)} | คงเหลือ ${(incomeSum - expenseSum).toFixed(2)}`;
+    }
+
+    window.removeTx = async (idx) => {
+      if (isBusy) return;
+      if (!isHydrated) {
+        alert('กรุณาดึงข้อมูลจาก DB ก่อนลบรายการ');
+        return;
+      }
+      if (!confirm('ลบรายการนี้และอัปโหลดขึ้น GitHub DB เลยไหม?')) return;
+
+      const backup = [...txList];
+      txList.splice(idx, 1);
+      render();
+      setBusyState(true, 'กำลังอัปโหลด...');
+      try {
+        await uploadToGitHub('Delete expense item');
+      } catch (err) {
+        txList = backup;
+        render();
+        alert('อัปโหลดไม่สำเร็จ: ' + err.message);
+      } finally {
+        setBusyState(false);
+        render();
+      }
+    };
+
+    $('expenseForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (isBusy) return;
+      if (!isHydrated) {
+        alert('กรุณาดึงข้อมูลจาก DB ก่อนเพิ่มรายการ');
+        return;
+      }
+
+      const backup = [...txList];
+      txList.unshift({
+        id: Date.now(),
+        type: $('type').value,
+        date: $('date').value,
+        subtotal: Number($('subtotal').value || 0),
+        deliveryFee: Number($('deliveryFee').value || 0),
+        discount: Number($('discount').value || 0),
+        total: Number($('total').value || 0),
+        details: $('details').value.trim()
+      });
+
+      render();
+      setBusyState(true, 'กำลังอัปโหลด...');
+      try {
+        await uploadToGitHub(`Add ${$('type').value}: ${$('total').value}`);
+        $('details').value = '';
+      } catch (err) {
+        txList = backup;
+        render();
+        alert('อัปโหลดไม่สำเร็จ: ' + err.message);
+      } finally {
+        setBusyState(false);
+        render();
+      }
+    });
+
+    $('exportCsvBtn').addEventListener('click', () => {
+      const headers = ['date', 'type', 'subtotal', 'deliveryFee', 'discount', 'total', 'details'];
+      const rows = [headers.join(','), ...txList.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))];
+      const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'expenses.csv';
+      a.click();
+    });
+
+    // เริ่มต้น: แสดงแคชก่อน แล้ว auto-download จาก GitHub DB ทันทีถ้ามี Token
+    applyConfigToForm();
+    render();
+    setBusyState(false);
+    if (getConfig()?.token) {
+      pullFromGitHub();
+    }
+  </script>
+</body>
+</html>
