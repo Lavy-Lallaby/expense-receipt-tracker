@@ -55,7 +55,7 @@
       <p id="dbStatus" class="text-xs text-slate-500"></p>
     </section>
 
-    <!-- สรุป 6 ช่วงเวลา + เลื่อนย้อนหลังได้ -->
+    <!-- สรุป 6 ช่วงเวลา + เพดานรายวัน 120 -->
     <section class="bg-white rounded-2xl border p-4 space-y-3">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="periodTabs">
@@ -86,6 +86,44 @@
           <div class="text-[11px] text-slate-600">คงเหลือ</div>
           <div id="statNet" class="text-sm font-bold text-slate-900">0</div>
         </div>
+      </div>
+
+      <!-- แถบคุมเพดานรายวัน -->
+      <div class="pt-1 space-y-1.5">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span id="capText" class="font-medium text-emerald-700">เพดานวันที่เลือก: 0 / 120</span>
+          <label class="flex items-center gap-1 text-[11px] text-slate-500">
+            เพดาน/วัน
+            <input id="dailyCapInput" type="number" min="1" step="10" value="120" class="w-16 border rounded px-1.5 py-0.5 text-slate-800 text-right" />
+          </label>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="capBar" class="h-full bg-emerald-500 transition-all" style="width:0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ปฏิทินเลือกวันดูย้อนหลัง -->
+    <section class="bg-white rounded-2xl border p-4 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-semibold">ปฏิทิน</h2>
+          <span id="calMonthLabel" class="text-xs text-slate-500"></span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="calPrevBtn" type="button" class="px-2 py-1 rounded-lg border text-xs hover:bg-slate-50">‹</button>
+          <button id="calTodayBtn" type="button" class="px-2 py-1 rounded-lg border text-xs hover:bg-slate-50">วันนี้</button>
+          <button id="calNextBtn" type="button" class="px-2 py-1 rounded-lg border text-xs hover:bg-slate-50">›</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-7 gap-1 text-center text-[11px] text-slate-400">
+        <span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span><span>อา</span>
+      </div>
+      <div id="calendarGrid" class="grid grid-cols-7 gap-1 text-xs"></div>
+      <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 pt-1">
+        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-emerald-500"></i>จ่าย ≤ เพดาน</span>
+        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-rose-500"></i>จ่ายเกินเพดาน</span>
+        <span class="inline-flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky-500"></i>มีออมเงิน</span>
       </div>
     </section>
 
@@ -147,6 +185,43 @@
       </form>
     </section>
 
+    <!-- ตัวออมเงิน (จดรายวัน + แถบเป้า) -->
+    <section class="bg-white rounded-2xl border p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold">ออมเงิน</h2>
+          <p id="savingSummaryText" class="text-[11px] text-slate-500">สะสม 0 / 50,000 บาท (0%)</p>
+        </div>
+        <div class="flex gap-1.5">
+          <button type="button" data-quick-save="50" class="quick-save px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-medium hover:bg-sky-100">+50</button>
+          <button type="button" data-quick-save="100" class="quick-save px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-medium hover:bg-sky-100">+100</button>
+          <button type="button" data-quick-save="500" class="quick-save px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-medium hover:bg-sky-100">+500</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 text-xs">
+        <input id="saveAmountInput" type="number" min="1" step="1" placeholder="ยอดออมวันนี้" class="w-32 border rounded-lg px-2.5 py-1.5" />
+        <input id="saveNoteInput" type="text" placeholder="หมายเหตุ (เช่น เศษเหลือจาก 120)" class="flex-1 min-w-[140px] border rounded-lg px-2.5 py-1.5" />
+        <button id="addSavingBtn" type="button" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white font-medium hover:bg-sky-700">จดออม</button>
+      </div>
+
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div id="savingBar" class="h-full bg-sky-600 transition-all" style="width:0%"></div>
+      </div>
+
+      <details class="text-xs">
+        <summary class="text-slate-500 cursor-pointer select-none">ตั้งเป้า &amp; ประวัติการออม</summary>
+        <div class="mt-2 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-slate-500">เป้า:</span>
+            <input id="goalTargetInput" type="number" step="100" value="50000" class="w-28 border rounded-lg px-2 py-1" />
+            <button id="saveGoalTargetBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white">บันทึกเป้า</button>
+          </div>
+          <div id="savingLogs" class="divide-y border rounded-xl px-3"></div>
+        </div>
+      </details>
+    </section>
+
     <!-- 50/30/20 + หมวดหมู่ (พับเก็บได้) -->
     <details class="bg-white rounded-2xl border p-4">
       <summary class="text-sm font-semibold cursor-pointer select-none">
@@ -175,43 +250,19 @@
       </div>
     </details>
 
-    <!-- ค่าแอปรายเดือน & เป้าหมาย (พับเก็บได้) -->
+    <!-- ค่าแอปรายเดือน (พับเก็บได้) -->
     <details class="bg-white rounded-2xl border p-4">
       <summary class="text-sm font-semibold cursor-pointer select-none">
-        ค่าแอปรายเดือน &amp; เป้าหมาย (Emergency Fund)
+        ค่าแอปรายเดือน (รวม <span id="subMonthlySum">0</span>/เดือน)
       </summary>
-      <div class="mt-3 space-y-4 text-xs">
-        <div class="space-y-2">
-          <div class="font-medium text-slate-700">Subscriptions (รวม <span id="subMonthlySum">0</span>/เดือน)</div>
-          <div class="flex flex-wrap gap-2">
-            <input id="subName" type="text" placeholder="เช่น แอปดูหนัง" class="flex-1 min-w-[120px] border rounded-lg px-2.5 py-1.5" />
-            <input id="subAmount" type="number" step="1" placeholder="บาท/เดือน" class="w-28 border rounded-lg px-2.5 py-1.5" />
-            <input id="subDay" type="number" min="1" max="28" value="10" placeholder="วันที่ตัด" class="w-20 border rounded-lg px-2.5 py-1.5" />
-            <button id="addSubBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-medium">เพิ่ม</button>
-          </div>
-          <div id="subList" class="divide-y border rounded-xl px-3"></div>
+      <div class="mt-3 space-y-2 text-xs">
+        <div class="flex flex-wrap gap-2">
+          <input id="subName" type="text" placeholder="เช่น แอปดูหนัง" class="flex-1 min-w-[120px] border rounded-lg px-2.5 py-1.5" />
+          <input id="subAmount" type="number" step="1" placeholder="บาท/เดือน" class="w-28 border rounded-lg px-2.5 py-1.5" />
+          <input id="subDay" type="number" min="1" max="28" value="10" placeholder="วันที่ตัด" class="w-20 border rounded-lg px-2.5 py-1.5" />
+          <button id="addSubBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-medium">เพิ่ม</button>
         </div>
-
-        <div class="space-y-2 pt-2 border-t">
-          <div class="flex items-center justify-between">
-            <span class="font-medium text-slate-700">Emergency Fund</span>
-            <span id="goalPct" class="font-semibold text-emerald-700">0%</span>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <label class="flex items-center gap-1 text-slate-500">
-              เป้า
-              <input id="goalTarget" type="number" step="100" value="50000" class="w-28 border rounded-lg px-2 py-1 text-slate-800" />
-            </label>
-            <label class="flex items-center gap-1 text-slate-500">
-              โอนเข้าแล้ว
-              <input id="goalSaved" type="number" step="100" value="0" class="w-28 border rounded-lg px-2 py-1 text-slate-800" />
-            </label>
-            <button id="saveGoalBtn" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-medium">บันทึกเป้า</button>
-          </div>
-          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-            <div id="goalBar" class="h-full bg-emerald-600 transition-all" style="width:0%"></div>
-          </div>
-        </div>
+        <div id="subList" class="divide-y border rounded-xl px-3"></div>
       </div>
     </details>
 
@@ -233,6 +284,7 @@
     const CACHE_KEY = 'gh_expense_tx_cache_v1';
     const SUB_KEY = 'gh_expense_subs_v1';
     const GOAL_KEY = 'gh_expense_goal_v1';
+    const SAVING_LOGS_KEY = 'gh_expense_saving_logs_v1';
 
     const CAT_LABELS = {
       food: 'อาหาร/ของใช้',
@@ -244,9 +296,12 @@
 
     let txList = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]');
     let subs = JSON.parse(localStorage.getItem(SUB_KEY) || '[]');
-    let goal = JSON.parse(localStorage.getItem(GOAL_KEY) || '{"target":50000,"saved":0,"budgetIncome":25000}');
+    let savingLogs = JSON.parse(localStorage.getItem(SAVING_LOGS_KEY) || '[]');
+    let goal = JSON.parse(localStorage.getItem(GOAL_KEY) || '{"target":50000,"saved":0,"budgetIncome":25000,"dailyCap":120}');
+
     let activePeriod = 'day';
     let anchorDate = new Date();
+    let calMonthDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
     let totalManuallyEdited = false;
     let currentSha = null;
     let isHydrated = false;
@@ -255,7 +310,12 @@
     let deferredInstallPrompt = null;
 
     const $ = (id) => document.getElementById(id);
-    $('date').value = new Date().toISOString().slice(0, 10);
+
+    function toIsoDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    $('date').value = toIsoDate(new Date());
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -479,6 +539,16 @@
       }
     });
 
+    function normalizeTx(t) {
+      const type = t.type || (t.action === 'sell' ? 'income' : 'expense');
+      const actionLabel = t.actionLabel || (type === 'income' ? 'ขาย' : 'ซื้อ');
+      const item = t.item || (t.details ? String(t.details).split('\n')[0] : (type === 'income' ? 'รายรับ' : 'รายจ่าย'));
+      const qty = Number(t.qty || 1);
+      const total = Number(t.total || 0);
+      const unitPrice = t.unitPrice !== undefined ? Number(t.unitPrice) : (qty ? total / qty : total);
+      return { ...t, type, actionLabel, item, qty, unitPrice, total };
+    }
+
     function getPeriodRange(period, ref = anchorDate) {
       const start = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
       const end = new Date(start);
@@ -524,37 +594,97 @@
       else if (activePeriod === 'halfyear') d.setMonth(d.getMonth() + dir * 6);
       else d.setFullYear(d.getFullYear() + dir);
       anchorDate = d;
+      calMonthDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
+      $('date').value = toIsoDate(anchorDate);
       render();
     }
 
-    function getFilteredTx() {
-      const { start, end } = getPeriodRange(activePeriod, anchorDate);
-      return txList.filter((t) => {
-        if (!t.date) return false;
-        const d = new Date(`${t.date}T00:00:00`);
-        return !Number.isNaN(d.getTime()) && d >= start && d < end;
-      });
-    }
-
-    function normalizeTx(t) {
-      const type = t.type || (t.action === 'sell' ? 'income' : 'expense');
-      const actionLabel = t.actionLabel || (type === 'income' ? 'ขาย' : 'ซื้อ');
-      const item = t.item || (t.details ? String(t.details).split('\n')[0] : (type === 'income' ? 'รายรับ' : 'รายจ่าย'));
-      const qty = Number(t.qty || 1);
-      const total = Number(t.total || 0);
-      const unitPrice = t.unitPrice !== undefined ? Number(t.unitPrice) : (qty ? total / qty : total);
-      return { ...t, type, actionLabel, item, qty, unitPrice, total };
-    }
-
     function renderPeriods() {
-      const { start } = getPeriodRange(activePeriod, anchorDate);
+      const { start, end } = getPeriodRange(activePeriod, anchorDate);
       $('periodLabel').textContent = formatPeriodLabel(activePeriod, start);
-      const filtered = getFilteredTx().map(normalizeTx);
+
+      const filtered = txList
+        .filter((t) => {
+          if (!t.date) return false;
+          const d = new Date(`${t.date}T00:00:00`);
+          return !Number.isNaN(d.getTime()) && d >= start && d < end;
+        })
+        .map(normalizeTx);
+
       const inc = filtered.filter(x => x.type === 'income').reduce((s, x) => s + x.total, 0);
       const exp = filtered.filter(x => x.type === 'expense').reduce((s, x) => s + x.total, 0);
       $('statIncome').textContent = inc.toLocaleString('th-TH', { maximumFractionDigits: 0 });
       $('statExpense').textContent = exp.toLocaleString('th-TH', { maximumFractionDigits: 0 });
       $('statNet').textContent = (inc - exp).toLocaleString('th-TH', { maximumFractionDigits: 0 });
+
+      const cap = Math.max(Number(goal.dailyCap || 120), 1);
+      $('dailyCapInput').value = cap;
+      const anchorIso = toIsoDate(anchorDate);
+      const dayExp = txList
+        .map(normalizeTx)
+        .filter(x => x.type === 'expense' && x.date === anchorIso)
+        .reduce((s, x) => s + x.total, 0);
+
+      const pct = Math.min(100, (dayExp / cap) * 100);
+      const over = dayExp > cap;
+      $('capBar').style.width = `${pct}%`;
+      $('capBar').className = `h-full transition-all ${over ? 'bg-rose-500' : 'bg-emerald-500'}`;
+      $('capText').className = `font-medium ${over ? 'text-rose-600' : 'text-emerald-700'}`;
+      $('capText').textContent = over
+        ? `เกินเพดาน ${anchorIso}: ${dayExp.toLocaleString('th-TH')} / ${cap.toLocaleString('th-TH')}`
+        : `เพดาน ${anchorIso}: ${dayExp.toLocaleString('th-TH')} / ${cap.toLocaleString('th-TH')}`;
+    }
+
+    function renderCalendar() {
+      const y = calMonthDate.getFullYear();
+      const m = calMonthDate.getMonth();
+      $('calMonthLabel').textContent = calMonthDate.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+
+      const expByDay = {};
+      for (const raw of txList) {
+        const t = normalizeTx(raw);
+        if (t.type === 'expense' && t.date) {
+          expByDay[t.date] = (expByDay[t.date] || 0) + t.total;
+        }
+      }
+
+      const saveByDay = {};
+      for (const s of savingLogs) {
+        if (s.date) saveByDay[s.date] = (saveByDay[s.date] || 0) + Number(s.amount || 0);
+      }
+
+      const firstDay = new Date(y, m, 1);
+      const startOffset = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const cap = Math.max(Number(goal.dailyCap || 120), 1);
+      const selectedIso = toIsoDate(anchorDate);
+
+      const cells = [];
+      for (let i = 0; i < startOffset; i++) {
+        cells.push('<div class="h-10"></div>');
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const exp = expByDay[iso] || 0;
+        const saved = saveByDay[iso] || 0;
+        const isSelected = iso === selectedIso;
+
+        let dotHtml = '';
+        if (exp > 0) {
+          dotHtml += `<span class="w-1.5 h-1.5 rounded-full ${exp > cap ? 'bg-rose-500' : 'bg-emerald-500'}"></span>`;
+        }
+        if (saved > 0) {
+          dotHtml += '<span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>';
+        }
+
+        cells.push(`
+          <button type="button" data-cal-date="${iso}" class="cal-day h-10 rounded-lg border flex flex-col items-center justify-center gap-0.5 ${isSelected ? 'bg-slate-900 text-white border-slate-900 font-semibold' : 'hover:bg-slate-50'}">
+            <span>${day}</span>
+            <span class="flex items-center gap-0.5">${dotHtml}</span>
+          </button>
+        `);
+      }
+      $('calendarGrid').innerHTML = cells.join('');
     }
 
     function renderBudgetAndCategories() {
@@ -591,9 +721,36 @@
       return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
     }
 
-    function renderSubsAndGoal() {
-      const sum = subs.reduce((s, x) => s + Number(x.amount || 0), 0);
-      $('subMonthlySum').textContent = sum.toLocaleString('th-TH');
+    function getTotalSaved() {
+      const logsSum = savingLogs.reduce((s, x) => s + Number(x.amount || 0), 0);
+      return Number(goal.saved || 0) + logsSum;
+    }
+
+    function renderSavingsAndSubs() {
+      const target = Math.max(Number(goal.target || 50000), 1);
+      const totalSaved = getTotalSaved();
+      const pct = Math.min(100, Math.round((totalSaved / target) * 100));
+      $('goalTargetInput').value = goal.target ?? 50000;
+      $('savingSummaryText').textContent = `สะสม ${totalSaved.toLocaleString('th-TH')} / ${target.toLocaleString('th-TH')} บาท (${pct}%)`;
+      $('savingBar').style.width = `${pct}%`;
+
+      $('savingLogs').innerHTML = savingLogs.length
+        ? savingLogs.slice(0, 15).map((s, i) => `
+          <div class="py-1.5 flex items-center justify-between gap-2">
+            <div class="min-w-0 truncate">
+              <span class="text-slate-400">${escapeHtml(s.date)}</span>
+              <span class="ml-1">${escapeHtml(s.note || 'ออมเงิน')}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-semibold text-sky-700">+${Number(s.amount || 0).toLocaleString('th-TH')}</span>
+              <button type="button" data-save-del="${i}" class="text-rose-600 hover:underline">ลบ</button>
+            </div>
+          </div>
+        `).join('')
+        : '<div class="py-2 text-slate-400">ยังไม่มีประวัติการออม</div>';
+
+      const subSum = subs.reduce((s, x) => s + Number(x.amount || 0), 0);
+      $('subMonthlySum').textContent = subSum.toLocaleString('th-TH');
       $('subList').innerHTML = subs.length
         ? subs.map((s, i) => `
           <div class="py-2 flex items-center justify-between gap-2">
@@ -608,21 +765,13 @@
           </div>
         `).join('')
         : '<div class="py-2 text-slate-400">ยังไม่มีค่าแอปรายเดือน</div>';
-
-      const target = Math.max(Number(goal.target || 50000), 1);
-      const saved = Math.max(Number(goal.saved || 0), 0);
-      const pct = Math.min(100, Math.round((saved / target) * 100));
-      $('goalTarget').value = goal.target ?? 50000;
-      $('goalSaved').value = saved;
-      $('goalPct').textContent = `${pct}%`;
-      $('goalBar').style.width = `${pct}%`;
     }
 
     function render() {
+      const { start, end } = getPeriodRange(activePeriod, anchorDate);
       const rows = txList.map((raw, origIdx) => ({ t: normalizeTx(raw), origIdx }));
       const visible = $('filterByPeriod').checked
         ? rows.filter(({ t }) => {
-            const { start, end } = getPeriodRange(activePeriod, anchorDate);
             const d = new Date(`${t.date}T00:00:00`);
             return !Number.isNaN(d.getTime()) && d >= start && d < end;
           })
@@ -652,8 +801,9 @@
         : '<p class="py-6 text-center text-xs text-slate-400">ไม่มีรายการในช่วงนี้</p>';
 
       renderPeriods();
+      renderCalendar();
       renderBudgetAndCategories();
-      renderSubsAndGoal();
+      renderSavingsAndSubs();
     }
 
     $('periodTabs').addEventListener('click', (e) => {
@@ -661,6 +811,8 @@
       if (!btn) return;
       activePeriod = btn.dataset.period;
       anchorDate = new Date();
+      calMonthDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
+      $('date').value = toIsoDate(anchorDate);
       document.querySelectorAll('.period-btn').forEach((el) => {
         const active = el.dataset.period === activePeriod;
         el.className = `period-btn px-2.5 py-1 rounded-lg text-xs font-medium shrink-0 ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`;
@@ -671,6 +823,75 @@
     $('prevPeriodBtn').addEventListener('click', () => shiftAnchor(-1));
     $('nextPeriodBtn').addEventListener('click', () => shiftAnchor(1));
     $('filterByPeriod').addEventListener('change', render);
+
+    $('calPrevBtn').addEventListener('click', () => {
+      calMonthDate = new Date(calMonthDate.getFullYear(), calMonthDate.getMonth() - 1, 1);
+      renderCalendar();
+    });
+    $('calNextBtn').addEventListener('click', () => {
+      calMonthDate = new Date(calMonthDate.getFullYear(), calMonthDate.getMonth() + 1, 1);
+      renderCalendar();
+    });
+    $('calTodayBtn').addEventListener('click', () => {
+      anchorDate = new Date();
+      calMonthDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
+      $('date').value = toIsoDate(anchorDate);
+      render();
+    });
+    $('calendarGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cal-date]');
+      if (!btn) return;
+      const [y, m, d] = btn.dataset.calDate.split('-').map(Number);
+      anchorDate = new Date(y, m - 1, d);
+      activePeriod = 'day';
+      $('date').value = btn.dataset.calDate;
+      document.querySelectorAll('.period-btn').forEach((el) => {
+        const active = el.dataset.period === 'day';
+        el.className = `period-btn px-2.5 py-1 rounded-lg text-xs font-medium shrink-0 ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`;
+      });
+      render();
+    });
+
+    $('dailyCapInput').addEventListener('change', (e) => {
+      goal.dailyCap = Math.max(Number(e.target.value || 120), 1);
+      localStorage.setItem(GOAL_KEY, JSON.stringify(goal));
+      renderPeriods();
+      renderCalendar();
+    });
+
+    function addSaving(amount, note = '') {
+      const amt = Number(amount || 0);
+      if (amt <= 0) return;
+      savingLogs.unshift({
+        id: Date.now(),
+        date: $('date').value || toIsoDate(anchorDate),
+        amount: amt,
+        note: note.trim()
+      });
+      localStorage.setItem(SAVING_LOGS_KEY, JSON.stringify(savingLogs));
+      $('saveAmountInput').value = '';
+      $('saveNoteInput').value = '';
+      renderCalendar();
+      renderSavingsAndSubs();
+    }
+
+    $('addSavingBtn').addEventListener('click', () => addSaving($('saveAmountInput').value, $('saveNoteInput').value));
+    document.querySelectorAll('.quick-save').forEach((btn) => {
+      btn.addEventListener('click', () => addSaving(btn.dataset.quickSave, 'ออมด่วน'));
+    });
+    $('savingLogs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-save-del]');
+      if (!btn) return;
+      savingLogs.splice(Number(btn.dataset.saveDel), 1);
+      localStorage.setItem(SAVING_LOGS_KEY, JSON.stringify(savingLogs));
+      renderCalendar();
+      renderSavingsAndSubs();
+    });
+    $('saveGoalTargetBtn').addEventListener('click', () => {
+      goal.target = Math.max(Number($('goalTargetInput').value || 50000), 1);
+      localStorage.setItem(GOAL_KEY, JSON.stringify(goal));
+      renderSavingsAndSubs();
+    });
 
     $('budgetIncomeInput').addEventListener('change', (e) => {
       goal.budgetIncome = Number(e.target.value || 25000);
@@ -687,7 +908,7 @@
       localStorage.setItem(SUB_KEY, JSON.stringify(subs));
       $('subName').value = '';
       $('subAmount').value = '';
-      renderSubsAndGoal();
+      renderSavingsAndSubs();
     });
 
     $('subList').addEventListener('click', (e) => {
@@ -695,14 +916,7 @@
       if (!btn) return;
       subs.splice(Number(btn.dataset.subDel), 1);
       localStorage.setItem(SUB_KEY, JSON.stringify(subs));
-      renderSubsAndGoal();
-    });
-
-    $('saveGoalBtn').addEventListener('click', () => {
-      goal.target = Number($('goalTarget').value || 50000);
-      goal.saved = Number($('goalSaved').value || 0);
-      localStorage.setItem(GOAL_KEY, JSON.stringify(goal));
-      renderSubsAndGoal();
+      renderSavingsAndSubs();
     });
 
     $('txList').addEventListener('click', async (e) => {
