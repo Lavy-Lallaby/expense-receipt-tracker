@@ -23,6 +23,9 @@
         </button>
       </div>
       <div class="flex items-center gap-2 shrink-0">
+        <button id="forceReloadBtn" type="button" class="px-2.5 py-1.5 rounded-lg border bg-white text-slate-700 text-xs font-medium hover:bg-slate-100">
+          รีเฟรชแอป
+        </button>
         <button id="installBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800">
           ติดตั้ง
         </button>
@@ -43,8 +46,12 @@
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
         <input id="ghOwner" type="text" value="Lavy-Lallaby" placeholder="Owner" class="border rounded-lg px-2.5 py-2" />
         <input id="ghRepo" type="text" value="expense-db" placeholder="Repo" class="border rounded-lg px-2.5 py-2" />
-        <input id="ghPath" type="text" value="expenses.json" placeholder="Path" class="border rounded-lg px-2.5 py-2" />
+        <input id="ghPath" type="text" value="expenses.json" placeholder="Expenses Path" class="border rounded-lg px-2.5 py-2" />
         <input id="ghBranch" type="text" value="main" placeholder="Branch" class="border rounded-lg px-2.5 py-2" />
+      </div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <input id="ghSavingsPath" type="text" value="savings.json" placeholder="Savings Path" class="border rounded-lg px-2.5 py-2" />
+        <input id="ghSubsPath" type="text" value="subs.json" placeholder="Subs Path" class="border rounded-lg px-2.5 py-2" />
       </div>
       <div class="flex gap-2">
         <input id="ghToken" type="password" placeholder="github_pat_..." class="flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm" />
@@ -88,14 +95,19 @@
         </div>
       </div>
 
-      <!-- แถบคุมเพดานรายวัน -->
+      <!-- แถบคุมเพดานรายวัน + โอนเศษเข้าออม -->
       <div class="pt-1 space-y-1.5">
-        <div class="flex items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span id="capText" class="font-medium text-emerald-700">เพดานวันที่เลือก: 0 / 120</span>
-          <label class="flex items-center gap-1 text-[11px] text-slate-500">
-            เพดาน/วัน
-            <input id="dailyCapInput" type="number" min="1" step="10" value="120" class="w-16 border rounded px-1.5 py-0.5 text-slate-800 text-right" />
-          </label>
+          <div class="flex items-center gap-2">
+            <button id="sweepLeftoverBtn" type="button" class="hidden px-2 py-0.5 rounded bg-sky-50 text-sky-700 text-[11px] font-medium hover:bg-sky-100">
+              ออมเศษ <span id="leftoverAmt">0</span>
+            </button>
+            <label class="flex items-center gap-1 text-[11px] text-slate-500">
+              เพดาน/วัน
+              <input id="dailyCapInput" type="number" min="1" step="10" value="120" class="w-16 border rounded px-1.5 py-0.5 text-slate-800 text-right" />
+            </label>
+          </div>
         </div>
         <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
           <div id="capBar" class="h-full bg-emerald-500 transition-all" style="width:0%"></div>
@@ -127,8 +139,12 @@
       </div>
     </section>
 
-    <!-- ฟอร์มหลัก: ซื้อ / ไก่ / ราคาต่อหน่วย / จำนวน / รวม -->
+    <!-- ฟอร์มหลัก: เพิ่ม / แก้ไขรายการ -->
     <section class="bg-white rounded-2xl border p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <span id="formModeTitle" class="text-xs font-semibold text-slate-700">บันทึกรายการใหม่</span>
+        <button id="cancelEditBtn" type="button" class="hidden text-xs text-rose-600 hover:underline">ยกเลิกการแก้</button>
+      </div>
       <div class="flex flex-wrap items-center gap-2">
         <input id="receiptInput" type="file" accept="image/*" class="block flex-1 min-w-[180px] text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200" />
         <button id="scanBtn" type="button" disabled class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700 disabled:opacity-40">
@@ -163,6 +179,13 @@
           </div>
         </div>
 
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <label class="inline-flex items-center gap-1.5 text-slate-600 cursor-pointer">
+            <input id="outsideCap" type="checkbox" class="rounded" />
+            นอกเพดาน 120 (บิลก้อน / ค่าใช้จ่ายคงที่)
+          </label>
+        </div>
+
         <details class="border rounded-xl px-3 py-2 bg-slate-50">
           <summary class="text-xs text-slate-600 cursor-pointer select-none">
             หมวด / หมายเหตุ OCR (ไม่บังคับ)
@@ -185,7 +208,7 @@
       </form>
     </section>
 
-    <!-- ตัวออมเงิน (จดรายวัน + แถบเป้า) -->
+    <!-- ตัวออมเงิน + ระยะห่างเป้า 50,000 -->
     <section class="bg-white rounded-2xl border p-4 space-y-3">
       <div class="flex items-center justify-between gap-2">
         <div>
@@ -198,6 +221,8 @@
           <button type="button" data-quick-save="500" class="quick-save px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 text-xs font-medium hover:bg-sky-100">+500</button>
         </div>
       </div>
+
+      <p id="goalPaceText" class="text-[11px] text-sky-700 bg-sky-50 rounded-lg px-2.5 py-1.5"></p>
 
       <div class="flex flex-wrap gap-2 text-xs">
         <input id="saveAmountInput" type="number" min="1" step="1" placeholder="ยอดออมวันนี้" class="w-32 border rounded-lg px-2.5 py-1.5" />
@@ -302,8 +327,15 @@
     let activePeriod = 'day';
     let anchorDate = new Date();
     let calMonthDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
+    let editingIndex = null;
     let totalManuallyEdited = false;
-    let currentSha = null;
+
+    const ghFiles = {
+      expenses: { sha: null },
+      savings: { sha: null },
+      subs: { sha: null }
+    };
+
     let isHydrated = false;
     let isBusy = false;
     let currentFile = null;
@@ -342,7 +374,7 @@
       $('submitBtn').disabled = busy || !isHydrated;
       $('submitBtn').textContent = busy
         ? (label || 'กำลังอัปโหลด...')
-        : (isHydrated ? 'บันทึกรายการ' : 'ตั้งค่า Token เพื่อซิงก์');
+        : (editingIndex !== null ? 'บันทึกการแก้ไข' : (isHydrated ? 'บันทึกรายการ' : 'ตั้งค่า Token เพื่อซิงก์'));
     }
 
     function getConfig() {
@@ -358,6 +390,8 @@
       $('ghOwner').value = cfg.owner || 'Lavy-Lallaby';
       $('ghRepo').value = cfg.repo || 'expense-db';
       $('ghPath').value = cfg.path || 'expenses.json';
+      $('ghSavingsPath').value = cfg.savingsPath || 'savings.json';
+      $('ghSubsPath').value = cfg.subsPath || 'subs.json';
       $('ghBranch').value = cfg.branch || 'main';
       $('ghToken').value = cfg.token || '';
     }
@@ -379,6 +413,51 @@
       return new TextDecoder().decode(bytes);
     }
 
+    async function ghGetJson(cfg, path, fallbackValue) {
+      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`;
+      const res = await fetch(url, {
+        headers: {
+          'Authorization': `Bearer ${cfg.token}`,
+          'Accept': 'application/vnd.github+json'
+        },
+        cache: 'no-store'
+      });
+      if (res.status === 404) return { data: fallbackValue, sha: null, isNew: true };
+      if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+      const json = await res.json();
+      const parsed = JSON.parse(b64DecodeUnicode(json.content) || 'null');
+      return { data: parsed ?? fallbackValue, sha: json.sha, isNew: false };
+    }
+
+    async function ghPutJson(cfg, path, data, sha, message) {
+      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${path}`;
+      const payload = {
+        message,
+        content: b64EncodeUnicode(JSON.stringify(data, null, 2)),
+        branch: cfg.branch
+      };
+      if (sha) payload.sha = sha;
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${cfg.token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.status === 409 || res.status === 422) {
+        await pullFromGitHub();
+        throw new Error('DB มีการเปลี่ยนก่อนหน้า ดึงข้อมูลใหม่ให้แล้ว ลองใหม่อีกครั้ง');
+      }
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || `HTTP ${res.status}`);
+      }
+      const result = await res.json();
+      return result.content.sha;
+    }
+
     async function pullFromGitHub() {
       const cfg = getConfig();
       if (!cfg?.token) {
@@ -395,36 +474,35 @@
       $('dbStatus').textContent = 'กำลังดาวน์โหลด...';
 
       try {
-        const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path}?ref=${encodeURIComponent(cfg.branch)}&_=${Date.now()}`;
-        const res = await fetch(url, {
-          headers: {
-            'Authorization': `Bearer ${cfg.token}`,
-            'Accept': 'application/vnd.github+json'
-          },
-          cache: 'no-store'
-        });
-
-        if (res.status === 404) {
-          txList = [];
-          currentSha = null;
-          isHydrated = true;
-          localStorage.setItem(CACHE_KEY, JSON.stringify(txList));
-          $('syncStatusBtn').textContent = `พร้อม (${cfg.path} ใหม่)`;
-          $('dbStatus').textContent = 'ยังไม่พบไฟล์ ระบบจะสร้างให้เมื่อบันทึกรายการแรก';
-          return;
-        }
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-        const data = await res.json();
-        currentSha = data.sha;
-        const parsed = JSON.parse(b64DecodeUnicode(data.content) || '[]');
-        txList = Array.isArray(parsed) ? parsed : [];
-        isHydrated = true;
+        const expRes = await ghGetJson(cfg, cfg.path || 'expenses.json', []);
+        txList = Array.isArray(expRes.data) ? expRes.data : [];
+        ghFiles.expenses.sha = expRes.sha;
         localStorage.setItem(CACHE_KEY, JSON.stringify(txList));
 
+        try {
+          const savRes = await ghGetJson(cfg, cfg.savingsPath || 'savings.json', { goal, logs: savingLogs });
+          if (savRes.data && typeof savRes.data === 'object') {
+            if (savRes.data.goal) goal = { ...goal, ...savRes.data.goal };
+            if (Array.isArray(savRes.data.logs)) savingLogs = savRes.data.logs;
+            localStorage.setItem(GOAL_KEY, JSON.stringify(goal));
+            localStorage.setItem(SAVING_LOGS_KEY, JSON.stringify(savingLogs));
+          }
+          ghFiles.savings.sha = savRes.sha;
+        } catch {}
+
+        try {
+          const subRes = await ghGetJson(cfg, cfg.subsPath || 'subs.json', subs);
+          if (Array.isArray(subRes.data)) {
+            subs = subRes.data;
+            localStorage.setItem(SUB_KEY, JSON.stringify(subs));
+          }
+          ghFiles.subs.sha = subRes.sha;
+        } catch {}
+
+        isHydrated = true;
         const nowStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
         $('syncStatusBtn').textContent = `ซิงก์แล้ว • ${nowStr}`;
-        $('dbStatus').textContent = `ดึงข้อมูลจาก ${cfg.repo}/${cfg.path} สำเร็จ`;
+        $('dbStatus').textContent = `ดึงข้อมูลจาก ${cfg.repo} สำเร็จ`;
       } catch (err) {
         isHydrated = false;
         $('syncStatusBtn').textContent = 'ซิงก์ไม่สำเร็จ (แตะเพื่อแก้ Token)';
@@ -435,47 +513,38 @@
       }
     }
 
-    async function uploadToGitHub(message = 'Update expenses') {
+    async function uploadExpenses(message = 'Update expenses') {
       const cfg = getConfig();
       if (!cfg?.token) throw new Error('ยังไม่ได้ตั้งค่า GitHub Token');
       if (!isHydrated) throw new Error('ยังไม่ได้ดึงข้อมูลล่าสุดจาก DB');
-
       $('syncStatusBtn').textContent = 'กำลังอัปโหลด...';
-      const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path}`;
-
-      const payload = {
-        message,
-        content: b64EncodeUnicode(JSON.stringify(txList, null, 2)),
-        branch: cfg.branch
-      };
-      if (currentSha) payload.sha = currentSha;
-
-      const res = await fetch(url, {
-        method: 'PUT',
-        headers: {
-          'Authorization': `Bearer ${cfg.token}`,
-          'Accept': 'application/vnd.github+json',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      });
-
-      if (res.status === 409 || res.status === 422) {
-        await pullFromGitHub();
-        throw new Error('DB มีการเปลี่ยนก่อนหน้า ดึงข้อมูลใหม่ให้แล้ว ลองใหม่อีกครั้ง');
-      }
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || `HTTP ${res.status}`);
-      }
-
-      const result = await res.json();
-      currentSha = result.content.sha;
+      ghFiles.expenses.sha = await ghPutJson(cfg, cfg.path || 'expenses.json', txList, ghFiles.expenses.sha, message);
       localStorage.setItem(CACHE_KEY, JSON.stringify(txList));
-
       const nowStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
       $('syncStatusBtn').textContent = `ซิงก์แล้ว • ${nowStr}`;
-      $('dbStatus').textContent = `บันทึกขึ้น ${cfg.repo}/${cfg.path} สำเร็จ`;
+    }
+
+    async function syncSideFiles(kind, message) {
+      localStorage.setItem(GOAL_KEY, JSON.stringify(goal));
+      localStorage.setItem(SAVING_LOGS_KEY, JSON.stringify(savingLogs));
+      localStorage.setItem(SUB_KEY, JSON.stringify(subs));
+      const cfg = getConfig();
+      if (!cfg?.token || !isHydrated) return;
+      try {
+        if (kind === 'savings') {
+          ghFiles.savings.sha = await ghPutJson(
+            cfg,
+            cfg.savingsPath || 'savings.json',
+            { goal, logs: savingLogs },
+            ghFiles.savings.sha,
+            message
+          );
+        } else if (kind === 'subs') {
+          ghFiles.subs.sha = await ghPutJson(cfg, cfg.subsPath || 'subs.json', subs, ghFiles.subs.sha, message);
+        }
+      } catch (err) {
+        $('dbStatus').textContent = `ซิงก์ไฟล์เสริมไม่สำเร็จ (เก็บในเครื่องแล้ว): ${err.message}`;
+      }
     }
 
     $('saveConfigBtn').addEventListener('click', async () => {
@@ -483,6 +552,8 @@
         owner: $('ghOwner').value.trim(),
         repo: $('ghRepo').value.trim(),
         path: $('ghPath').value.trim() || 'expenses.json',
+        savingsPath: $('ghSavingsPath').value.trim() || 'savings.json',
+        subsPath: $('ghSubsPath').value.trim() || 'subs.json',
         branch: $('ghBranch').value.trim() || 'main',
         token: $('ghToken').value.trim()
       };
@@ -546,7 +617,8 @@
       const qty = Number(t.qty || 1);
       const total = Number(t.total || 0);
       const unitPrice = t.unitPrice !== undefined ? Number(t.unitPrice) : (qty ? total / qty : total);
-      return { ...t, type, actionLabel, item, qty, unitPrice, total };
+      const outsideCap = Boolean(t.outsideCap);
+      return { ...t, type, actionLabel, item, qty, unitPrice, total, outsideCap };
     }
 
     function getPeriodRange(period, ref = anchorDate) {
@@ -595,7 +667,7 @@
       else d.setFullYear(d.getFullYear() + dir);
       anchorDate = d;
       calMonthDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
-      $('date').value = toIsoDate(anchorDate);
+      if (editingIndex === null) $('date').value = toIsoDate(anchorDate);
       render();
     }
 
@@ -620,19 +692,24 @@
       const cap = Math.max(Number(goal.dailyCap || 120), 1);
       $('dailyCapInput').value = cap;
       const anchorIso = toIsoDate(anchorDate);
-      const dayExp = txList
+      const dayCappedExp = txList
         .map(normalizeTx)
-        .filter(x => x.type === 'expense' && x.date === anchorIso)
+        .filter(x => x.type === 'expense' && x.date === anchorIso && !x.outsideCap)
         .reduce((s, x) => s + x.total, 0);
 
-      const pct = Math.min(100, (dayExp / cap) * 100);
-      const over = dayExp > cap;
+      const pct = Math.min(100, (dayCappedExp / cap) * 100);
+      const over = dayCappedExp > cap;
+      const leftover = Math.max(0, Math.floor(cap - dayCappedExp));
+
       $('capBar').style.width = `${pct}%`;
       $('capBar').className = `h-full transition-all ${over ? 'bg-rose-500' : 'bg-emerald-500'}`;
       $('capText').className = `font-medium ${over ? 'text-rose-600' : 'text-emerald-700'}`;
       $('capText').textContent = over
-        ? `เกินเพดาน ${anchorIso}: ${dayExp.toLocaleString('th-TH')} / ${cap.toLocaleString('th-TH')}`
-        : `เพดาน ${anchorIso}: ${dayExp.toLocaleString('th-TH')} / ${cap.toLocaleString('th-TH')}`;
+        ? `เกินเพดาน ${anchorIso}: ${dayCappedExp.toLocaleString('th-TH')} / ${cap.toLocaleString('th-TH')}`
+        : `เพดาน ${anchorIso}: ${dayCappedExp.toLocaleString('th-TH')} / ${cap.toLocaleString('th-TH')}`;
+
+      $('leftoverAmt').textContent = leftover.toLocaleString('th-TH');
+      $('sweepLeftoverBtn').classList.toggle('hidden', leftover <= 0);
     }
 
     function renderCalendar() {
@@ -643,7 +720,7 @@
       const expByDay = {};
       for (const raw of txList) {
         const t = normalizeTx(raw);
-        if (t.type === 'expense' && t.date) {
+        if (t.type === 'expense' && !t.outsideCap && t.date) {
           expByDay[t.date] = (expByDay[t.date] || 0) + t.total;
         }
       }
@@ -660,9 +737,7 @@
       const selectedIso = toIsoDate(anchorDate);
 
       const cells = [];
-      for (let i = 0; i < startOffset; i++) {
-        cells.push('<div class="h-10"></div>');
-      }
+      for (let i = 0; i < startOffset; i++) cells.push('<div class="h-10"></div>');
       for (let day = 1; day <= daysInMonth; day++) {
         const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const exp = expByDay[iso] || 0;
@@ -670,12 +745,8 @@
         const isSelected = iso === selectedIso;
 
         let dotHtml = '';
-        if (exp > 0) {
-          dotHtml += `<span class="w-1.5 h-1.5 rounded-full ${exp > cap ? 'bg-rose-500' : 'bg-emerald-500'}"></span>`;
-        }
-        if (saved > 0) {
-          dotHtml += '<span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>';
-        }
+        if (exp > 0) dotHtml += `<span class="w-1.5 h-1.5 rounded-full ${exp > cap ? 'bg-rose-500' : 'bg-emerald-500'}"></span>`;
+        if (saved > 0) dotHtml += '<span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>';
 
         cells.push(`
           <button type="button" data-cal-date="${iso}" class="cal-day h-10 rounded-lg border flex flex-col items-center justify-center gap-0.5 ${isSelected ? 'bg-slate-900 text-white border-slate-900 font-semibold' : 'hover:bg-slate-50'}">
@@ -730,8 +801,20 @@
       const target = Math.max(Number(goal.target || 50000), 1);
       const totalSaved = getTotalSaved();
       const pct = Math.min(100, Math.round((totalSaved / target) * 100));
+      const remaining = Math.max(0, target - totalSaved);
+
+      const now = new Date();
+      const yearEnd = new Date(now.getFullYear(), 11, 31, 23, 59, 59);
+      const daysLeft = Math.max(1, Math.ceil((yearEnd - now) / (1000 * 60 * 60 * 24)));
+      const monthsLeft = Math.max(1, 12 - now.getMonth());
+      const perDayNeeded = remaining / daysLeft;
+      const perMonthNeeded = remaining / monthsLeft;
+
       $('goalTargetInput').value = goal.target ?? 50000;
       $('savingSummaryText').textContent = `สะสม ${totalSaved.toLocaleString('th-TH')} / ${target.toLocaleString('th-TH')} บาท (${pct}%)`;
+      $('goalPaceText').textContent = remaining === 0
+        ? 'ครบเป้าแล้ว 🎉'
+        : `ขาดอีก ${remaining.toLocaleString('th-TH')} บาท · เฉลี่ย ~${Math.ceil(perDayNeeded).toLocaleString('th-TH')} บาท/วัน หรือ ~${Math.ceil(perMonthNeeded).toLocaleString('th-TH')} บาท/เดือน (เหลือ ${daysLeft} วัน)`;
       $('savingBar').style.width = `${pct}%`;
 
       $('savingLogs').innerHTML = savingLogs.length
@@ -783,15 +866,19 @@
             <div class="min-w-0 flex-1">
               <div class="text-sm font-medium truncate">
                 ${escapeHtml(t.actionLabel)} ${escapeHtml(t.item)}
+                ${t.outsideCap ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">นอกเพดาน</span>' : ''}
               </div>
               <div class="text-[11px] text-slate-400">
                 ${escapeHtml(t.date)} · ${Number(t.unitPrice).toLocaleString('th-TH')} × ${Number(t.qty).toLocaleString('th-TH')}
               </div>
             </div>
-            <div class="flex items-center gap-3 shrink-0">
+            <div class="flex items-center gap-2 shrink-0">
               <span class="text-sm font-semibold ${t.type === 'income' ? 'text-emerald-600' : 'text-slate-800'}">
                 ${t.type === 'income' ? '+' : '-'}${t.total.toLocaleString('th-TH', { maximumFractionDigits: 2 })}
               </span>
+              <button type="button" data-edit-idx="${origIdx}" ${isBusy ? 'disabled' : ''} class="edit-btn px-2 py-1 rounded-md text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-40">
+                แก้
+              </button>
               <button type="button" data-del-idx="${origIdx}" ${isBusy ? 'disabled' : ''} class="del-btn px-2 py-1 rounded-md text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-40">
                 ลบ
               </button>
@@ -806,13 +893,31 @@
       renderSavingsAndSubs();
     }
 
+    function resetForm() {
+      editingIndex = null;
+      totalManuallyEdited = false;
+      $('formModeTitle').textContent = 'บันทึกรายการใหม่';
+      $('cancelEditBtn').classList.add('hidden');
+      $('action').value = 'buy';
+      $('item').value = '';
+      $('date').value = toIsoDate(anchorDate);
+      $('unitPrice').value = '0';
+      $('qty').value = '1';
+      $('total').value = '0';
+      $('outsideCap').checked = false;
+      $('note').value = '';
+      setBusyState(false);
+    }
+
+    $('cancelEditBtn').addEventListener('click', resetForm);
+
     $('periodTabs').addEventListener('click', (e) => {
       const btn = e.target.closest('.period-btn');
       if (!btn) return;
       activePeriod = btn.dataset.period;
       anchorDate = new Date();
       calMonthDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
-      $('date').value = toIsoDate(anchorDate);
+      if (editingIndex === null) $('date').value = toIsoDate(anchorDate);
       document.querySelectorAll('.period-btn').forEach((el) => {
         const active = el.dataset.period === activePeriod;
         el.className = `period-btn px-2.5 py-1 rounded-lg text-xs font-medium shrink-0 ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`;
@@ -835,7 +940,7 @@
     $('calTodayBtn').addEventListener('click', () => {
       anchorDate = new Date();
       calMonthDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
-      $('date').value = toIsoDate(anchorDate);
+      if (editingIndex === null) $('date').value = toIsoDate(anchorDate);
       render();
     });
     $('calendarGrid').addEventListener('click', (e) => {
@@ -844,7 +949,7 @@
       const [y, m, d] = btn.dataset.calDate.split('-').map(Number);
       anchorDate = new Date(y, m - 1, d);
       activePeriod = 'day';
-      $('date').value = btn.dataset.calDate;
+      if (editingIndex === null) $('date').value = btn.dataset.calDate;
       document.querySelectorAll('.period-btn').forEach((el) => {
         const active = el.dataset.period === 'day';
         el.className = `period-btn px-2.5 py-1 rounded-lg text-xs font-medium shrink-0 ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`;
@@ -854,7 +959,7 @@
 
     $('dailyCapInput').addEventListener('change', (e) => {
       goal.dailyCap = Math.max(Number(e.target.value || 120), 1);
-      localStorage.setItem(GOAL_KEY, JSON.stringify(goal));
+      syncSideFiles('savings', 'Update daily cap');
       renderPeriods();
       renderCalendar();
     });
@@ -868,12 +973,23 @@
         amount: amt,
         note: note.trim()
       });
-      localStorage.setItem(SAVING_LOGS_KEY, JSON.stringify(savingLogs));
       $('saveAmountInput').value = '';
       $('saveNoteInput').value = '';
+      syncSideFiles('savings', `Add saving: ${amt}`);
       renderCalendar();
       renderSavingsAndSubs();
     }
+
+    $('sweepLeftoverBtn').addEventListener('click', () => {
+      const cap = Math.max(Number(goal.dailyCap || 120), 1);
+      const anchorIso = toIsoDate(anchorDate);
+      const dayCappedExp = txList
+        .map(normalizeTx)
+        .filter(x => x.type === 'expense' && x.date === anchorIso && !x.outsideCap)
+        .reduce((s, x) => s + x.total, 0);
+      const leftover = Math.max(0, Math.floor(cap - dayCappedExp));
+      if (leftover > 0) addSaving(leftover, `เศษเพดาน ${anchorIso}`);
+    });
 
     $('addSavingBtn').addEventListener('click', () => addSaving($('saveAmountInput').value, $('saveNoteInput').value));
     document.querySelectorAll('.quick-save').forEach((btn) => {
@@ -883,19 +999,19 @@
       const btn = e.target.closest('[data-save-del]');
       if (!btn) return;
       savingLogs.splice(Number(btn.dataset.saveDel), 1);
-      localStorage.setItem(SAVING_LOGS_KEY, JSON.stringify(savingLogs));
+      syncSideFiles('savings', 'Delete saving log');
       renderCalendar();
       renderSavingsAndSubs();
     });
     $('saveGoalTargetBtn').addEventListener('click', () => {
       goal.target = Math.max(Number($('goalTargetInput').value || 50000), 1);
-      localStorage.setItem(GOAL_KEY, JSON.stringify(goal));
+      syncSideFiles('savings', 'Update saving target');
       renderSavingsAndSubs();
     });
 
     $('budgetIncomeInput').addEventListener('change', (e) => {
       goal.budgetIncome = Number(e.target.value || 25000);
-      localStorage.setItem(GOAL_KEY, JSON.stringify(goal));
+      syncSideFiles('savings', 'Update budget income');
       renderBudgetAndCategories();
     });
 
@@ -905,9 +1021,9 @@
       const day = Number($('subDay').value || 1);
       if (!name || amount <= 0) return;
       subs.push({ name, amount, day });
-      localStorage.setItem(SUB_KEY, JSON.stringify(subs));
       $('subName').value = '';
       $('subAmount').value = '';
+      syncSideFiles('subs', `Add sub: ${name}`);
       renderSavingsAndSubs();
     });
 
@@ -915,14 +1031,37 @@
       const btn = e.target.closest('[data-sub-del]');
       if (!btn) return;
       subs.splice(Number(btn.dataset.subDel), 1);
-      localStorage.setItem(SUB_KEY, JSON.stringify(subs));
+      syncSideFiles('subs', 'Delete sub');
       renderSavingsAndSubs();
     });
 
     $('txList').addEventListener('click', async (e) => {
-      const btn = e.target.closest('.del-btn');
-      if (!btn || isBusy) return;
-      const idx = Number(btn.dataset.delIdx);
+      const editBtn = e.target.closest('.edit-btn');
+      if (editBtn && !isBusy) {
+        const idx = Number(editBtn.dataset.editIdx);
+        if (!Number.isInteger(idx) || idx < 0 || idx >= txList.length) return;
+        const t = normalizeTx(txList[idx]);
+        editingIndex = idx;
+        totalManuallyEdited = true;
+        $('formModeTitle').textContent = `กำลังแก้ไขรายการ #${idx + 1}`;
+        $('cancelEditBtn').classList.remove('hidden');
+        $('action').value = t.type === 'income' ? 'sell' : 'buy';
+        $('item').value = t.item;
+        $('date').value = t.date || toIsoDate(anchorDate);
+        $('unitPrice').value = t.unitPrice;
+        $('qty').value = t.qty;
+        $('total').value = t.total;
+        $('category').value = CAT_LABELS[t.category] ? t.category : 'food';
+        $('outsideCap').checked = t.outsideCap;
+        $('note').value = t.note || '';
+        setBusyState(false);
+        $('expenseForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      const delBtn = e.target.closest('.del-btn');
+      if (!delBtn || isBusy) return;
+      const idx = Number(delBtn.dataset.delIdx);
       if (!Number.isInteger(idx) || idx < 0 || idx >= txList.length) return;
       if (!isHydrated) {
         $('configPanel').classList.remove('hidden');
@@ -933,10 +1072,11 @@
 
       const backup = [...txList];
       txList.splice(idx, 1);
+      if (editingIndex === idx) resetForm();
       setBusyState(true, 'กำลังลบ...');
       render();
       try {
-        await uploadToGitHub('Delete expense item');
+        await uploadExpenses('Delete expense item');
       } catch (err) {
         txList = backup;
         $('configPanel').classList.remove('hidden');
@@ -964,31 +1104,31 @@
       const total = Number($('total').value || 0);
       const unitPrice = Number($('unitPrice').value || (qty ? total / qty : total));
 
-      const backup = [...txList];
-      txList.unshift({
-        id: Date.now(),
+      const record = {
+        id: editingIndex !== null && txList[editingIndex]?.id ? txList[editingIndex].id : Date.now(),
         type,
         action,
         actionLabel,
         item,
         category: $('category').value,
+        outsideCap: $('outsideCap').checked,
         date: $('date').value,
         unitPrice,
         qty,
         total,
         note: $('note').value.trim()
-      });
+      };
 
-      setBusyState(true, 'กำลังบันทึก...');
+      const backup = [...txList];
+      const isEdit = editingIndex !== null && editingIndex >= 0 && editingIndex < txList.length;
+      if (isEdit) txList[editingIndex] = record;
+      else txList.unshift(record);
+
+      setBusyState(true, isEdit ? 'กำลังอัปเดต...' : 'กำลังบันทึก...');
       render();
       try {
-        await uploadToGitHub(`Add ${actionLabel} ${item}: ${total}`);
-        $('item').value = '';
-        $('unitPrice').value = '0';
-        $('qty').value = '1';
-        $('total').value = '0';
-        $('note').value = '';
-        totalManuallyEdited = false;
+        await uploadExpenses(isEdit ? `Edit ${actionLabel} ${item}: ${total}` : `Add ${actionLabel} ${item}: ${total}`);
+        resetForm();
       } catch (err) {
         txList = backup;
         $('configPanel').classList.remove('hidden');
@@ -1000,7 +1140,7 @@
     });
 
     $('exportCsvBtn').addEventListener('click', () => {
-      const headers = ['date', 'actionLabel', 'item', 'unitPrice', 'qty', 'total', 'category', 'note'];
+      const headers = ['date', 'actionLabel', 'item', 'unitPrice', 'qty', 'total', 'category', 'outsideCap', 'note'];
       const rows = [
         headers.join(','),
         ...txList.map(raw => {
@@ -1013,6 +1153,18 @@
       a.href = URL.createObjectURL(blob);
       a.download = 'expenses.csv';
       a.click();
+    });
+
+    $('forceReloadBtn').addEventListener('click', async () => {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.unregister()));
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+      location.reload();
     });
 
     window.addEventListener('beforeinstallprompt', (e) => {
