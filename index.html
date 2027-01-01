@@ -463,6 +463,48 @@
       a.click();
     });
 
+    function parseThaiReceipt(text) {
+  // ล้างสัญลักษณ์เงินและเคสที่ OCR อ่าน "฿" เป็นเลข "8" หรือ "B"
+  const normalizeMoneyText = (raw) =>
+    raw
+      .replace(/[฿$]/g, '')
+      .replace(/,/g, '')
+      // กรณี "-฿15.00" หรือ "-815.00" หรือ "-B15.00" -> "-15.00"
+      .replace(/-\s*[8B]\s*(\d+\.\d{2})/gi, '-$1')
+      // กรณี "฿168.00" หรือ "8168.00" หรือ "B168.00" -> "168.00"
+      .replace(/(^|[\s:])[8B]\s*(\d+\.\d{2})/gi, '$1$2');
+
+  const clean = normalizeMoneyText(text);
+
+  const findLastAmount = (regex) => {
+    const m = clean.match(regex);
+    return m ? parseFloat(m[1]) : 0;
+  };
+
+  // ดึงยอดเฉพาะที่มีทศนิยม .00 เพื่อกันไปจับเลขจำนวนสินค้า (1, 2)
+  const subtotal = findLastAmount(/ค่าอาหาร[^\n]*?(\d+\.\d{2})/i);
+  const deliveryFee = findLastAmount(/ค่าจัดส่ง[^\n]*?(\d+\.\d{2})/i);
+  const total = findLastAmount(/ทั้งหมด[^\n]*?(\d+\.\d{2})/i);
+
+  // รวมส่วนลดทุกบรรทัดที่มีเครื่องหมาย - นำหน้าตัวเลข (เช่น -15.00, -2.00, -30.00)
+  const negMatches = [...clean.matchAll(/-\s*(\d+\.\d{2})/g)];
+  const discount = negMatches.reduce((sum, m) => sum + parseFloat(m[1]), 0);
+
+  // เก็บเฉพาะบรรทัดสำคัญไว้เป็นรายละเอียด (ตัดบรรทัดว่าง)
+  const lines = text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0 && !/^(เมนู|ทั้งหมด)$/.test(l));
+
+  return {
+    subtotal,
+    deliveryFee,
+    discount,
+    total,
+    details: lines.join('\n')
+  };
+}
+    
     // เริ่มต้น: แสดงแคชก่อน แล้ว auto-download จาก GitHub DB ทันทีถ้ามี Token
     applyConfigToForm();
     render();
