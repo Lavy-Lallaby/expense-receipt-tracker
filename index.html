@@ -37,11 +37,16 @@
 
     <!-- แผงตั้งค่า Token / DB -->
     <section id="configPanel" class="bg-white rounded-2xl border p-4 space-y-3 hidden">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-2">
         <h2 class="text-sm font-semibold">ตั้งค่า GitHub DB</h2>
-        <button id="pullBtn" type="button" class="text-xs px-2.5 py-1 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">
-          รีเฟรช DB
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button id="pushAllBtn" type="button" class="text-xs px-2.5 py-1 rounded-md bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50">
+            ดันทั้งหมดขึ้น DB
+          </button>
+          <button id="pullBtn" type="button" class="text-xs px-2.5 py-1 rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">
+            รีเฟรช DB
+          </button>
+        </div>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
         <input id="ghOwner" type="text" value="Lavy-Lallaby" placeholder="Owner" class="border rounded-lg px-2.5 py-2" />
@@ -154,13 +159,30 @@
       </div>
       <p id="statusText" class="text-xs text-slate-500">กรอกด่วนได้ทันที หรือเลือกรูป/วางรูป (Ctrl+V) เพื่ออ่าน OCR</p>
 
+      <!-- กล่องรายการที่ดึงจากบิล -->
+      <div id="ocrDraftBox" class="hidden border rounded-xl p-3 bg-indigo-50/50 space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span id="ocrDraftTitle" class="font-semibold text-indigo-900">รายการที่ดึงจากบิล</span>
+          <div class="flex items-center gap-1.5">
+            <button id="importOcrBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-700 disabled:opacity-40">
+              นำเข้าที่เลือก
+            </button>
+            <button id="clearOcrBtn" type="button" class="px-2 py-1 rounded-lg border bg-white text-slate-600 hover:bg-slate-100">
+              ปิด
+            </button>
+          </div>
+        </div>
+        <div id="ocrDraftList" class="divide-y divide-indigo-100"></div>
+      </div>
+
       <form id="expenseForm" class="space-y-2.5">
         <div class="grid grid-cols-3 gap-2">
           <select id="action" class="border rounded-lg px-2.5 py-2 text-sm bg-white font-medium">
             <option value="buy" selected>ซื้อ</option>
             <option value="sell">ขาย / รับ</option>
+            <option value="discount">ส่วนลด (+)</option>
           </select>
-          <input id="item" type="text" placeholder="รายการ เช่น ไก่" class="border rounded-lg px-2.5 py-2 text-sm" required />
+          <input id="item" type="text" placeholder="รายการ เช่น ไก่ (เว้นได้)" class="border rounded-lg px-2.5 py-2 text-sm" />
           <input id="date" type="date" class="border rounded-lg px-2.5 py-2 text-sm" required />
         </div>
 
@@ -175,7 +197,7 @@
           </div>
           <div>
             <label class="text-[11px] text-slate-500">รวม (บาท)</label>
-            <input id="total" type="number" step="0.01" value="0" class="w-full mt-0.5 border rounded-lg px-2.5 py-2 text-sm font-semibold text-emerald-700" required />
+            <input id="total" type="number" step="0.01" value="0" class="w-full mt-0.5 border rounded-lg px-2.5 py-2 text-sm font-semibold text-emerald-700" />
           </div>
         </div>
 
@@ -329,6 +351,7 @@
     let calMonthDate = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
     let editingIndex = null;
     let totalManuallyEdited = false;
+    let ocrDraftRows = [];
 
     const ghFiles = {
       expenses: { sha: null },
@@ -371,6 +394,8 @@
     function setBusyState(busy, label = '') {
       isBusy = busy;
       $('pullBtn').disabled = busy;
+      $('pushAllBtn').disabled = busy || !isHydrated;
+      $('importOcrBtn').disabled = busy || !isHydrated;
       $('submitBtn').disabled = busy || !isHydrated;
       $('submitBtn').textContent = busy
         ? (label || 'กำลังอัปโหลด...')
@@ -547,6 +572,22 @@
       }
     }
 
+    $('pushAllBtn').addEventListener('click', async () => {
+      if (isBusy || !isHydrated) return;
+      setBusyState(true, 'กำลังดันทั้ง 3 ไฟล์...');
+      try {
+        await uploadExpenses('Sync expenses.json');
+        await syncSideFiles('savings', 'Sync savings.json');
+        await syncSideFiles('subs', 'Sync subs.json');
+        $('dbStatus').textContent = 'ดันครบ 3 ไฟล์ขึ้น GitHub DB แล้ว';
+      } catch (err) {
+        $('dbStatus').textContent = `ดันไม่สำเร็จ: ${err.message}`;
+      } finally {
+        setBusyState(false);
+        render();
+      }
+    });
+
     $('saveConfigBtn').addEventListener('click', async () => {
       const cfg = {
         owner: $('ghOwner').value.trim(),
@@ -580,17 +621,176 @@
       if (item) setPreview(item.getAsFile());
     });
 
-    function parseThaiReceipt(text) {
-      const clean = text
-        .replace(/[฿$]/g, '')
-        .replace(/,/g, '')
-        .replace(/-\s*[8B]\s*(\d+\.\d{2})/gi, '-$1')
-        .replace(/(^|[\s:])[8B]\s*(\d+\.\d{2})/gi, '$1$2');
-      const m = clean.match(/ทั้งหมด[^\n]*?(\d+\.\d{2})/i) || clean.match(/(\d+\.\d{2})/);
-      const total = m ? parseFloat(m[1]) : 0;
-      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-      return { total, note: lines.slice(0, 6).join(' / ') };
+    function parseThaiDateToIso(text, fallbackIso) {
+      const m = String(text || '').match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);
+      if (!m) return fallbackIso;
+      const day = String(m[1]).padStart(2, '0');
+      const month = String(m[2]).padStart(2, '0');
+      let year = Number(m[3]);
+      if (year < 100) year += 2500;
+      if (year >= 2400) year -= 543;
+      if (month < '01' || month > '12' || day < '01' || day > '31') return fallbackIso;
+      return `${year}-${month}-${day}`;
     }
+
+    function extractItemTitle(text, fallback = 'รายจ่าย') {
+      const lines = String(text || '')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(l => l && !/^(เมนู|ทั้งหมด|รวม|ยอดสุทธิ|ค่าอาหาร|ค่าจัดส่ง|ส่วนลด)/i.test(l) && !/^\d+([.,]\d+)?$/.test(l));
+      const first = (lines[0] || fallback)
+        .replace(/^[A-Za-z](?=[ก-๙])/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return first.slice(0, 30) || fallback;
+    }
+
+    function extractReceiptRows(text, fallbackIso) {
+      const date = parseThaiDateToIso(text, fallbackIso);
+      const skipRegex = /(ยอดสุทธิ|เงินสด|เงินทอน|vat\s*included|tax#|pos#|r#|สาขา|ใบเสร็จ|ใบกำกับ|แต้ม|คูปอง|ศูนย์บริการ|digitally signed|สรรพากร|0-\d{2,3}-)/i;
+
+      const lines = String(text || '')
+        .split('\n')
+        .map(l => l.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+      const rows = [];
+      let receiptTotal = null;
+
+      for (const line of lines) {
+        const netMatch = line.match(/(ยอดสุทธิ|ทั้งหมด)[^\d]*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/i);
+        if (netMatch) receiptTotal = parseFloat(netMatch[2].replace(/,/g, ''));
+
+        if (skipRegex.test(line)) continue;
+        if (/\d+\.\d{2}[A-Za-z]$/.test(line)) continue;
+
+        const clean = line
+          .replace(/[฿$]/g, '')
+          .replace(/,/g, '')
+          .replace(/-\s*[8B]\s*(\d+(?:\.\d{1,2})?)/gi, '-$1');
+
+        const isDiscount = /(ส่วนลด|ลด|คูปอง|โปร|discount|promo)/i.test(clean);
+        const qtyItemMatch = clean.match(/^(\d+(?:\.\d+)?)\s+(.+?)\s+([+-]?\d+(?:\.\d{1,2})?)$/);
+        const tailNumMatch = clean.match(/([+-]?\d+(?:\.\d{1,2})?)\s*$/);
+
+        if (qtyItemMatch) {
+          const qty = parseFloat(qtyItemMatch[1]) || 1;
+          const amount = parseFloat(qtyItemMatch[3]);
+          if (!Number.isFinite(amount) || amount === 0) continue;
+          const name = qtyItemMatch[2].replace(/^[A-Za-z](?=[ก-๙])/, '').trim().slice(0, 30) || 'รายการจากบิล';
+          if (isDiscount || amount < 0) {
+            rows.push({
+              type: 'discount',
+              action: 'discount',
+              actionLabel: 'ส่วนลด',
+              item: name,
+              date,
+              unitPrice: Math.abs(amount),
+              qty: 1,
+              total: Math.abs(amount),
+              outsideCap: true,
+              checked: true
+            });
+          } else {
+            rows.push({
+              type: 'expense',
+              action: 'buy',
+              actionLabel: 'ซื้อ',
+              item: name,
+              date,
+              unitPrice: Number((amount / qty).toFixed(2)),
+              qty,
+              total: amount,
+              outsideCap: false,
+              checked: true
+            });
+          }
+        } else if (isDiscount && tailNumMatch) {
+          const amount = Math.abs(parseFloat(tailNumMatch[1]));
+          if (!Number.isFinite(amount) || amount === 0) continue;
+          const name = clean.replace(tailNumMatch[0], '').trim().slice(0, 30) || 'ส่วนลดจากบิล';
+          rows.push({
+            type: 'discount',
+            action: 'discount',
+            actionLabel: 'ส่วนลด',
+            item: name,
+            date,
+            unitPrice: amount,
+            qty: 1,
+            total: amount,
+            outsideCap: true,
+            checked: true
+          });
+        }
+      }
+
+      return { date, receiptTotal, rows };
+    }
+
+    function renderOcrDraft() {
+      if (!ocrDraftRows.length) {
+        $('ocrDraftBox').classList.add('hidden');
+        return;
+      }
+      $('ocrDraftBox').classList.remove('hidden');
+      $('ocrDraftList').innerHTML = ocrDraftRows.map((r, i) => `
+        <label class="py-1.5 flex items-center justify-between gap-2 cursor-pointer">
+          <span class="flex items-center gap-2 min-w-0">
+            <input type="checkbox" data-ocr-idx="${i}" ${r.checked ? 'checked' : ''} class="rounded" />
+            <span class="truncate">${escapeHtml(r.actionLabel)} ${escapeHtml(r.item)} (${r.qty}×${r.unitPrice})</span>
+          </span>
+          <span class="font-semibold shrink-0 ${r.type === 'discount' ? 'text-sky-600' : 'text-slate-800'}">
+            ${r.type === 'discount' ? '+' : '-'}${r.total.toLocaleString('th-TH', { maximumFractionDigits: 2 })}
+          </span>
+        </label>
+      `).join('');
+    }
+
+    $('ocrDraftList').addEventListener('change', (e) => {
+      const cb = e.target.closest('[data-ocr-idx]');
+      if (!cb) return;
+      const idx = Number(cb.dataset.ocrIdx);
+      if (ocrDraftRows[idx]) ocrDraftRows[idx].checked = cb.checked;
+    });
+
+    $('clearOcrBtn').addEventListener('click', () => {
+      ocrDraftRows = [];
+      renderOcrDraft();
+    });
+
+    $('importOcrBtn').addEventListener('click', async () => {
+      if (isBusy) return;
+      if (!isHydrated) {
+        $('configPanel').classList.remove('hidden');
+        $('dbStatus').textContent = 'ตั้งค่า Token / ดึงข้อมูลก่อนนำเข้า';
+        return;
+      }
+      const selected = ocrDraftRows.filter(r => r.checked).map(({ checked, ...rest }) => ({
+        id: Date.now() + Math.random(),
+        category: $('category').value,
+        note: '',
+        ...rest
+      }));
+      if (!selected.length) return;
+
+      const backup = [...txList];
+      txList = [...selected, ...txList];
+      setBusyState(true, 'กำลังนำเข้า...');
+      render();
+      try {
+        await uploadExpenses(`Import ${selected.length} receipt items`);
+        ocrDraftRows = [];
+        renderOcrDraft();
+        $('statusText').textContent = `นำเข้า ${selected.length} รายการแล้ว`;
+      } catch (err) {
+        txList = backup;
+        $('configPanel').classList.remove('hidden');
+        $('dbStatus').textContent = 'นำเข้าไม่สำเร็จ: ' + err.message;
+      } finally {
+        setBusyState(false);
+        render();
+      }
+    });
 
     $('scanBtn').addEventListener('click', async () => {
       if (!currentFile) return;
@@ -598,11 +798,24 @@
       $('statusText').textContent = 'กำลังอ่าน OCR...';
       try {
         const { data } = await Tesseract.recognize(currentFile, 'tha+eng');
-        const parsed = parseThaiReceipt(data.text);
+        const fallbackIso = $('date').value || toIsoDate(anchorDate);
+        const parsed = extractReceiptRows(data.text, fallbackIso);
+        $('date').value = parsed.date;
+
+        const cleanNum = data.text.replace(/[฿$]/g, '').replace(/,/g, '');
+        const totalMatch = parsed.receiptTotal ?? (cleanNum.match(/(\d+\.\d{2})/) ? parseFloat(cleanNum.match(/(\d+\.\d{2})/)[1]) : 0);
         totalManuallyEdited = true;
-        $('total').value = parsed.total;
-        $('note').value = parsed.note;
-        $('statusText').textContent = 'อ่านเสร็จแล้ว ตรวจยอดก่อนบันทึก';
+        $('total').value = totalMatch || 0;
+        $('note').value = data.text.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 8).join(' / ');
+        if (!$('item').value.trim()) {
+          $('item').value = extractItemTitle(data.text, $('action').value === 'sell' ? 'รายรับ' : 'รายจ่าย');
+        }
+
+        ocrDraftRows = parsed.rows;
+        renderOcrDraft();
+        $('statusText').textContent = parsed.rows.length
+          ? `ดึงได้ ${parsed.rows.length} รายการ (วันที่ ${parsed.date}) ตรวจก่อนนำเข้าหรือกดบันทึกยอดรวม`
+          : 'อ่านเสร็จแล้ว ตรวจยอดก่อนบันทึก';
       } catch {
         $('statusText').textContent = 'อ่านไม่สำเร็จ กรอกเองได้เลย';
       } finally {
@@ -611,9 +824,9 @@
     });
 
     function normalizeTx(t) {
-      const type = t.type || (t.action === 'sell' ? 'income' : 'expense');
-      const actionLabel = t.actionLabel || (type === 'income' ? 'ขาย' : 'ซื้อ');
-      const item = t.item || (t.details ? String(t.details).split('\n')[0] : (type === 'income' ? 'รายรับ' : 'รายจ่าย'));
+      const type = t.type || (t.action === 'sell' ? 'income' : (t.action === 'discount' ? 'discount' : 'expense'));
+      const actionLabel = t.actionLabel || (type === 'income' ? 'ขาย' : (type === 'discount' ? 'ส่วนลด' : 'ซื้อ'));
+      const item = t.item || (t.details ? String(t.details).split('\n')[0] : (type === 'income' ? 'รายรับ' : (type === 'discount' ? 'ส่วนลด' : 'รายจ่าย')));
       const qty = Number(t.qty || 1);
       const total = Number(t.total || 0);
       const unitPrice = t.unitPrice !== undefined ? Number(t.unitPrice) : (qty ? total / qty : total);
@@ -684,7 +897,10 @@
         .map(normalizeTx);
 
       const inc = filtered.filter(x => x.type === 'income').reduce((s, x) => s + x.total, 0);
-      const exp = filtered.filter(x => x.type === 'expense').reduce((s, x) => s + x.total, 0);
+      const rawExp = filtered.filter(x => x.type === 'expense').reduce((s, x) => s + x.total, 0);
+      const disc = filtered.filter(x => x.type === 'discount').reduce((s, x) => s + x.total, 0);
+      const exp = Math.max(0, rawExp - disc);
+
       $('statIncome').textContent = inc.toLocaleString('th-TH', { maximumFractionDigits: 0 });
       $('statExpense').textContent = exp.toLocaleString('th-TH', { maximumFractionDigits: 0 });
       $('statNet').textContent = (inc - exp).toLocaleString('th-TH', { maximumFractionDigits: 0 });
@@ -692,10 +908,10 @@
       const cap = Math.max(Number(goal.dailyCap || 120), 1);
       $('dailyCapInput').value = cap;
       const anchorIso = toIsoDate(anchorDate);
-      const dayCappedExp = txList
-        .map(normalizeTx)
-        .filter(x => x.type === 'expense' && x.date === anchorIso && !x.outsideCap)
-        .reduce((s, x) => s + x.total, 0);
+      const dayRows = txList.map(normalizeTx).filter(x => x.date === anchorIso);
+      const dayExp = dayRows.filter(x => x.type === 'expense' && !x.outsideCap).reduce((s, x) => s + x.total, 0);
+      const dayDisc = dayRows.filter(x => x.type === 'discount').reduce((s, x) => s + x.total, 0);
+      const dayCappedExp = Math.max(0, dayExp - dayDisc);
 
       const pct = Math.min(100, (dayCappedExp / cap) * 100);
       const over = dayCappedExp > cap;
@@ -718,11 +934,12 @@
       $('calMonthLabel').textContent = calMonthDate.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
 
       const expByDay = {};
+      const discByDay = {};
       for (const raw of txList) {
         const t = normalizeTx(raw);
-        if (t.type === 'expense' && !t.outsideCap && t.date) {
-          expByDay[t.date] = (expByDay[t.date] || 0) + t.total;
-        }
+        if (!t.date) continue;
+        if (t.type === 'expense' && !t.outsideCap) expByDay[t.date] = (expByDay[t.date] || 0) + t.total;
+        if (t.type === 'discount') discByDay[t.date] = (discByDay[t.date] || 0) + t.total;
       }
 
       const saveByDay = {};
@@ -740,7 +957,7 @@
       for (let i = 0; i < startOffset; i++) cells.push('<div class="h-10"></div>');
       for (let day = 1; day <= daysInMonth; day++) {
         const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const exp = expByDay[iso] || 0;
+        const exp = Math.max(0, (expByDay[iso] || 0) - (discByDay[iso] || 0));
         const saved = saveByDay[iso] || 0;
         const isSelected = iso === selectedIso;
 
@@ -861,30 +1078,36 @@
         : rows;
 
       $('txList').innerHTML = visible.length
-        ? visible.map(({ t, origIdx }) => `
-          <div class="py-2.5 flex items-center justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <div class="text-sm font-medium truncate">
-                ${escapeHtml(t.actionLabel)} ${escapeHtml(t.item)}
-                ${t.outsideCap ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">นอกเพดาน</span>' : ''}
+        ? visible.map(({ t, origIdx }) => {
+            const sign = t.type === 'income' || t.type === 'discount' ? '+' : '-';
+            const colorClass = t.type === 'income'
+              ? 'text-emerald-600'
+              : (t.type === 'discount' ? 'text-sky-600' : 'text-slate-800');
+            return `
+              <div class="py-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-medium truncate">
+                    ${escapeHtml(t.actionLabel)} ${escapeHtml(t.item)}
+                    ${t.outsideCap ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">นอกเพดาน</span>' : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-400">
+                    ${escapeHtml(t.date)} · ${Number(t.unitPrice).toLocaleString('th-TH')} × ${Number(t.qty).toLocaleString('th-TH')}
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-sm font-semibold ${colorClass}">
+                    ${sign}${t.total.toLocaleString('th-TH', { maximumFractionDigits: 2 })}
+                  </span>
+                  <button type="button" data-edit-idx="${origIdx}" ${isBusy ? 'disabled' : ''} class="edit-btn px-2 py-1 rounded-md text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-40">
+                    แก้
+                  </button>
+                  <button type="button" data-del-idx="${origIdx}" ${isBusy ? 'disabled' : ''} class="del-btn px-2 py-1 rounded-md text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-40">
+                    ลบ
+                  </button>
+                </div>
               </div>
-              <div class="text-[11px] text-slate-400">
-                ${escapeHtml(t.date)} · ${Number(t.unitPrice).toLocaleString('th-TH')} × ${Number(t.qty).toLocaleString('th-TH')}
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-sm font-semibold ${t.type === 'income' ? 'text-emerald-600' : 'text-slate-800'}">
-                ${t.type === 'income' ? '+' : '-'}${t.total.toLocaleString('th-TH', { maximumFractionDigits: 2 })}
-              </span>
-              <button type="button" data-edit-idx="${origIdx}" ${isBusy ? 'disabled' : ''} class="edit-btn px-2 py-1 rounded-md text-xs text-slate-600 hover:bg-slate-100 disabled:opacity-40">
-                แก้
-              </button>
-              <button type="button" data-del-idx="${origIdx}" ${isBusy ? 'disabled' : ''} class="del-btn px-2 py-1 rounded-md text-xs text-rose-600 hover:bg-rose-50 disabled:opacity-40">
-                ลบ
-              </button>
-            </div>
-          </div>
-        `).join('')
+            `;
+          }).join('')
         : '<p class="py-6 text-center text-xs text-slate-400">ไม่มีรายการในช่วงนี้</p>';
 
       renderPeriods();
@@ -983,11 +1206,10 @@
     $('sweepLeftoverBtn').addEventListener('click', () => {
       const cap = Math.max(Number(goal.dailyCap || 120), 1);
       const anchorIso = toIsoDate(anchorDate);
-      const dayCappedExp = txList
-        .map(normalizeTx)
-        .filter(x => x.type === 'expense' && x.date === anchorIso && !x.outsideCap)
-        .reduce((s, x) => s + x.total, 0);
-      const leftover = Math.max(0, Math.floor(cap - dayCappedExp));
+      const dayRows = txList.map(normalizeTx).filter(x => x.date === anchorIso);
+      const dayExp = dayRows.filter(x => x.type === 'expense' && !x.outsideCap).reduce((s, x) => s + x.total, 0);
+      const dayDisc = dayRows.filter(x => x.type === 'discount').reduce((s, x) => s + x.total, 0);
+      const leftover = Math.max(0, Math.floor(cap - Math.max(0, dayExp - dayDisc)));
       if (leftover > 0) addSaving(leftover, `เศษเพดาน ${anchorIso}`);
     });
 
@@ -1045,7 +1267,7 @@
         totalManuallyEdited = true;
         $('formModeTitle').textContent = `กำลังแก้ไขรายการ #${idx + 1}`;
         $('cancelEditBtn').classList.remove('hidden');
-        $('action').value = t.type === 'income' ? 'sell' : 'buy';
+        $('action').value = t.type === 'income' ? 'sell' : (t.type === 'discount' ? 'discount' : 'buy');
         $('item').value = t.item;
         $('date').value = t.date || toIsoDate(anchorDate);
         $('unitPrice').value = t.unitPrice;
@@ -1097,11 +1319,12 @@
       }
 
       const action = $('action').value;
-      const type = action === 'sell' ? 'income' : 'expense';
-      const actionLabel = action === 'sell' ? 'ขาย' : 'ซื้อ';
-      const item = $('item').value.trim();
+      const type = action === 'sell' ? 'income' : (action === 'discount' ? 'discount' : 'expense');
+      const actionLabel = action === 'sell' ? 'ขาย' : (action === 'discount' ? 'ส่วนลด' : 'ซื้อ');
+      const rawItem = $('item').value.trim();
+      const item = rawItem || extractItemTitle($('note').value, actionLabel);
       const qty = Number($('qty').value || 1);
-      const total = Number($('total').value || 0);
+      const total = Math.abs(Number($('total').value || 0));
       const unitPrice = Number($('unitPrice').value || (qty ? total / qty : total));
 
       const record = {
@@ -1111,8 +1334,8 @@
         actionLabel,
         item,
         category: $('category').value,
-        outsideCap: $('outsideCap').checked,
-        date: $('date').value,
+        outsideCap: action === 'discount' ? true : $('outsideCap').checked,
+        date: $('date').value || toIsoDate(anchorDate),
         unitPrice,
         qty,
         total,
